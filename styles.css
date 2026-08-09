@@ -1,0 +1,399 @@
+/* ══════════════════════════════════════════════════════════
+   Acoustic Canvas — styles.css
+   Full-screen ambient art display with auto-hiding HUD
+   ══════════════════════════════════════════════════════════ */
+
+/* ─── CSS Custom Properties (tokens) ─────────────────────── */
+:root {
+  --font-main:     'Outfit', system-ui, sans-serif;
+  --hud-bg:        rgba(10, 8, 20, 0.72);
+  --hud-border:    rgba(255, 255, 255, 0.08);
+  --hud-blur:      14px;
+  --accent:        #a78bfa;        /* soft violet */
+  --accent-glow:   rgba(167, 139, 250, 0.35);
+  --text-primary:  #f0eeff;
+  --text-muted:    rgba(240, 238, 255, 0.45);
+  --radius-pill:   999px;
+  --radius-card:   20px;
+  --transition:    0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  --hud-height:    80px;
+}
+
+/* ─── Reset & Base ───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #060510;
+  font-family: var(--font-main);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Canvas ─────────────────────────────────────────────── */
+#acoustic-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: none; /* immersive */
+}
+
+/* show cursor on hover (triggers HUD) */
+body:hover #acoustic-canvas { cursor: default; }
+
+/* ─── Idle Overlay ───────────────────────────────────────── */
+#idle-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 60%, #1a0a3a 0%, #060510 70%);
+  z-index: 50;
+  transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+#idle-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.idle-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+  padding: 52px 60px;
+  border-radius: var(--radius-card);
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(30px);
+  box-shadow: 0 0 80px rgba(120,80,220,0.18), 0 40px 60px rgba(0,0,0,0.5);
+  max-width: 480px;
+  width: 90%;
+  animation: card-enter 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(32px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+.idle-icon {
+  font-size: 3rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 18px rgba(167,139,250,0.7));
+  animation: float 3.6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+.idle-title {
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.idle-subtitle {
+  font-size: 1.05rem;
+  font-weight: 300;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.cta-btn {
+  margin-top: 8px;
+  padding: 14px 40px;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: var(--font-main);
+  letter-spacing: 0.04em;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+  color: #fff;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 0 0 0 var(--accent-glow);
+}
+
+.cta-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
+  border-radius: inherit;
+}
+
+.cta-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 8px 30px rgba(124,58,237,0.55);
+}
+.cta-btn:active { transform: scale(0.98); }
+
+.idle-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+}
+
+/* ─── HUD (auto-hiding panel) ────────────────────────────── */
+#hud {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  height: var(--hud-height);
+  background: var(--hud-bg);
+  backdrop-filter: blur(var(--hud-blur));
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  border-top: 1px solid var(--hud-border);
+  /* hidden by default, slide in on hover */
+  transform: translateY(100%);
+  opacity: 0;
+  transition: transform var(--transition), opacity var(--transition);
+  pointer-events: none;
+}
+
+/* Show HUD when body is hovered */
+body:hover #hud,
+#hud:focus-within {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ─── Brand (top-left area of HUD) ─────────────────────────── */
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.brand-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 10px #22d3ee;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+.brand-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+}
+
+.live-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(34, 211, 238, 0.15);
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  color: #22d3ee;
+}
+
+/* ─── Center Controls ─────────────────────────────────────── */
+.hud-center {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: 1;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hud-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--hud-border);
+  background: rgba(255,255,255,0.06);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+  flex-shrink: 0;
+}
+.hud-btn svg { width: 18px; height: 18px; }
+.hud-btn:hover {
+  background: rgba(167,139,250,0.18);
+  box-shadow: 0 0 12px var(--accent-glow);
+  transform: scale(1.08);
+}
+.hud-btn:active { transform: scale(0.95); }
+
+.hud-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Sensitivity slider */
+.hud-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 110px; height: 4px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.12);
+  outline: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.hud-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a78bfa, #60a5fa);
+  box-shadow: 0 0 8px rgba(167,139,250,0.6);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.hud-slider::-webkit-slider-thumb:hover { transform: scale(1.25); }
+.hud-slider::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a78bfa, #60a5fa);
+  border: none;
+  cursor: pointer;
+}
+
+/* Theme select */
+.hud-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 8px 34px 8px 12px;
+  font-size: 0.82rem;
+  font-family: var(--font-main);
+  font-weight: 400;
+  background: rgba(255,255,255,0.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a78bfa' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--hud-border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+.hud-select:hover, .hud-select:focus {
+  border-color: rgba(167,139,250,0.5);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+.hud-select option { background: #1a1035; }
+
+/* ─── Frequency Meters ────────────────────────────────────── */
+.hud-meters {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  min-width: 180px;
+  justify-content: flex-end;
+}
+
+.meter-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.meter-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.meter-bar-wrap {
+  width: 28px; height: 40px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.meter-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.08s ease-out;
+  height: 0%;
+}
+.meter-bar.bass   { background: linear-gradient(to top, #f97316, #fbbf24); }
+.meter-bar.mid    { background: linear-gradient(to top, #06b6d4, #a78bfa); }
+.meter-bar.treble { background: linear-gradient(to top, #ec4899, #f43f5e); }
+
+/* ─── Error Toast ─────────────────────────────────────────── */
+.error-toast {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.4);
+  color: #fca5a5;
+  font-size: 0.88rem;
+  padding: 12px 24px;
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s, transform 0.4s;
+  z-index: 60;
+  text-align: center;
+  max-width: 90%;
+}
+.error-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ─── Scrollbar (hidden) ──────────────────────────────────── */
+::-webkit-scrollbar { display: none; }
+
+/* ─── Responsive tweaks ───────────────────────────────────── */
+@media (max-width: 640px) {
+  .hud-meters { display: none; }
+  .hud-brand  { min-width: auto; }
+  .hud-center { gap: 12px; }
+  .hud-slider { width: 80px; }
+  .idle-card  { padding: 36px 28px; }
+  .idle-title { font-size: 1.8rem; }
+}
+
+@media (min-width: 1280px) {
+  /* TV / large display adjustments */
+  #hud { height: 90px; padding: 0 48px; }
+  .hud-btn { width: 48px; height: 48px; }
+  .hud-slider { width: 150px; }
+  .idle-title { font-size: 3rem; }
+}

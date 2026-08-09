@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Acoustic Canvas – Living generative art that reacts to your room's ambient sound in real time." />
+  <title>Acoustic Canvas — Living Generative Art</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Google Fonts: modern, clean typeface -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ─── Full-screen Canvas ─────────────────────────────── -->
+  <canvas id="acoustic-canvas" aria-label="Live generative audio visualizer"></canvas>
+
+  <!-- ─── Idle overlay (shown before mic permission) ─────── -->
+  <div id="idle-overlay" role="main" aria-live="polite">
+    <div class="idle-card">
+      <div class="idle-icon" aria-hidden="true">🎙️</div>
+      <h1 class="idle-title">Acoustic Canvas</h1>
+      <p class="idle-subtitle">Your room's sound, turned into living art.</p>
+      <button id="start-btn" class="cta-btn" aria-label="Start Acoustic Canvas and request microphone access">
+        Begin Experience
+      </button>
+      <p class="idle-hint">Microphone access required · Client-side only · No data stored</p>
+    </div>
+  </div>
+
+  <!-- ─── Auto-hiding HUD (hover to reveal) ──────────────── -->
+  <div id="hud" aria-label="Controls panel" role="region">
+
+    <!-- Top-left: title badge -->
+    <div class="hud-brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">Acoustic Canvas</span>
+      <span id="live-badge" class="live-badge" aria-live="polite">LIVE</span>
+    </div>
+
+    <!-- Centre controls -->
+    <div class="hud-center">
+
+      <!-- Play / Pause -->
+      <button id="toggle-btn" class="hud-btn" title="Pause / Resume" aria-label="Pause or resume audio capture">
+        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <svg id="icon-play"  viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none"><polygon points="5,3 19,12 5,21"/></svg>
+      </button>
+
+      <!-- Sensitivity -->
+      <label class="hud-label" for="sensitivity-slider">Sensitivity</label>
+      <input id="sensitivity-slider" class="hud-slider" type="range"
+             min="1" max="10" value="5" step="0.5"
+             aria-label="Audio sensitivity" />
+
+      <!-- Theme selector -->
+      <label class="hud-label" for="theme-select">Theme</label>
+      <select id="theme-select" class="hud-select" aria-label="Visual theme">
+        <option value="neon-dusk"   selected>Neon Dusk</option>
+        <option value="ocean-drift">Ocean Drift</option>
+        <option value="mono-chrome">Minimal Monochrome</option>
+        <option value="aurora">Aurora Borealis</option>
+      </select>
+
+      <!-- Fullscreen toggle -->
+      <button id="fullscreen-btn" class="hud-btn" title="Toggle Fullscreen" aria-label="Toggle fullscreen mode">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3 3h6v2H5v4H3V3zm12 0h6v6h-2V5h-4V3zM3 15h2v4h4v2H3v-6zm16 4h-4v2h6v-6h-2v4z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Bottom-right: frequency meters -->
+    <div class="hud-meters" aria-hidden="true">
+      <div class="meter-item">
+        <div class="meter-label">Bass</div>
+        <div class="meter-bar-wrap"><div id="meter-bass"   class="meter-bar bass"></div></div>
+      </div>
+      <div class="meter-item">
+        <div class="meter-label">Mid</div>
+        <div class="meter-bar-wrap"><div id="meter-mid"    class="meter-bar mid"></div></div>
+      </div>
+      <div class="meter-item">
+        <div class="meter-label">Treble</div>
+        <div class="meter-bar-wrap"><div id="meter-treble" class="meter-bar treble"></div></div>
+      </div>
+    </div>
+
+  </div><!-- /hud -->
+
+  <!-- ─── Permission-denied toast ────────────────────────── -->
+  <div id="error-toast" class="error-toast" role="alert" aria-live="assertive"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
